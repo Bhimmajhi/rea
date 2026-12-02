@@ -1,3 +1,4 @@
+import { displayedEvidenceSubject } from "../../fixtures/evidenceSubject.js";
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -37,7 +38,11 @@ it("checks native client fixture Evidence, provenance, and every result observat
 
   await expect(
     assertClientJavaScriptFixtureEvidence({}, target),
-  ).rejects.toThrow();
+  ).rejects.toMatchObject({
+    issues: expect.arrayContaining([
+      expect.objectContaining({ code: "invalid_type", path: ["evidence_id"] }),
+    ]),
+  });
   await expect(
     assertClientJavaScriptFixtureEvidence(
       {
@@ -51,7 +56,9 @@ it("checks native client fixture Evidence, provenance, and every result observat
     assertClientJavaScriptFixtureEvidence(
       {
         ...evidence,
-        subject: { ...evidence.subject, local_path: target + "/other" },
+        subject: displayedEvidenceSubject(evidence.subject, {
+          local_path: target + "/other",
+        }),
       },
       target,
     ),
