@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10151b" />
+    <meta name="description" content="A local, mobile-friendly web interface for REA JavaScript and Electron analysis." />
+    <title>REA — Local Analysis</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="REA local analysis home"><span class="brand-mark">R</span><span>REA<span class="brand-sub">LOCAL WORKSPACE</span></span></a>
+        <div class="local-badge"><span class="status-dot"></span> RUNNING ON THIS DEVICE</div>
+      </header>
+      <main>
+        <section class="intro"><div class="eyebrow"><span class="spark">✳</span> REVERSE ENGINEERING, WITHOUT THE TERMINAL</div><h1>Understand how<br /><span>your app works.</span></h1><p>Inspect a JavaScript or Electron app and explore its evidence in a clean, responsive workspace. Analysis stays on this computer.</p></section>
+        <section class="workspace" aria-labelledby="start-title">
+          <div class="section-heading"><div><div class="step">01 / SELECT A TARGET</div><h2 id="start-title">Start an analysis</h2></div><span class="pill">LOCAL ONLY</span></div>
+          <div class="input-grid">
+            <div class="target-card"><label for="target-path">App folder or ASAR path</label><div class="path-row"><span class="path-icon">⌘</span><input id="target-path" type="text" placeholder="/Applications/Example.app/Contents/Resources/app.asar" autocomplete="off" spellcheck="false" /><button id="analyze-path" class="primary-button" type="button">Analyze <span aria-hidden="true">↗</span></button></div><p class="hint">Use an absolute path on this computer. Extracted app folders and .asar archives are supported.</p></div>
+            <div class="or-divider"><span>OR</span></div>
+            <label class="upload-card" for="asar-file"><span class="upload-icon" aria-hidden="true">↑</span><span class="upload-title">Choose an ASAR file</span><span class="upload-copy">Upload it to this local session · up to 250 MiB</span><input id="asar-file" type="file" accept=".asar,application/octet-stream" /></label>
+          </div>
+          <div class="privacy-note"><span aria-hidden="true">◈</span><span><strong>Your files stay local.</strong> The UI binds to loopback, and uploaded archives are removed when analysis finishes.</span></div>
+        </section>
+        <section id="job-panel" class="job-panel hidden" aria-live="polite">
+          <div class="job-heading"><div><div class="step">02 / ANALYSIS</div><h2 id="job-title">Working…</h2></div><span id="job-state" class="state-chip">RUNNING</span></div>
+          <div id="progress-track" class="progress-track"><span></span></div><p id="job-message" class="job-message">Starting REA…</p><div id="error-box" class="error-box hidden" role="alert"></div>
+          <div id="results" class="results hidden"><div class="results-header"><div><div class="step">03 / FINDINGS</div><h2>Analysis result</h2></div><button id="copy-result" class="secondary-button" type="button">Copy JSON</button></div><div id="summary-cards" class="summary-cards"></div><details class="evidence-view"><summary>View Evidence JSON</summary><pre id="result-json"></pre></details></div>
+        </section>
+      </main>
+      <footer><span>REA · Reverse Engineer Anything</span><span>Local analysis · No account required</span></footer>
+    </div>
+  </body>
+</html>
