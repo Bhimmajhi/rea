@@ -54,6 +54,7 @@ import {
 import { err, ok, type Result } from "../../domain/result.js";
 import {
   bufferByteSource,
+  readByteSourceSlice,
   type ByteSource,
   type PrefixedByteSource,
 } from "../../domain/byteSource.js";
@@ -166,17 +167,6 @@ const sectionRefusalReason = <
 ): `${Kind}_${NonNullable<LocatedSection["reason"]>}` | null =>
   reason === null ? null : `${kind}_${reason}`;
 
-const readSourceSlice = async (
-  source: ByteSource,
-  offset: number,
-  length: number,
-): Promise<Buffer> =>
-  length === 0
-    ? Buffer.alloc(0)
-    : source.prefix !== undefined && offset + length <= source.prefix.length
-      ? source.prefix.subarray(offset, offset + length)
-      : source.readRange(offset, length);
-
 const readLinkName = async (
   source: ByteSource,
   location: NonNullable<LocatedSection["location"]>,
@@ -186,7 +176,11 @@ const readLinkName = async (
     location.bytes,
     MAX_ELF_DEBUG_LINK_NAME_BYTES + 1 + tailBytes,
   );
-  const prefix = await readSourceSlice(source, location.offset, prefixLength);
+  const prefix = await readByteSourceSlice(
+    source,
+    location.offset,
+    prefixLength,
+  );
   const found = prefix.indexOf(0);
   if (found >= 0 || prefix.length < prefixLength) return { prefix, nul: found };
 
@@ -197,7 +191,7 @@ const readLinkName = async (
       LINK_NAME_SCAN_CHUNK_BYTES,
       location.bytes - offset,
     );
-    const chunk = await readSourceSlice(
+    const chunk = await readByteSourceSlice(
       source,
       location.offset + offset,
       length,
@@ -219,7 +213,7 @@ const readLinkTail = (
 ): Promise<Buffer> =>
   offset + length <= prefix.length
     ? Promise.resolve(prefix.subarray(offset, offset + length))
-    : readSourceSlice(source, sectionOffset + offset, length);
+    : readByteSourceSlice(source, sectionOffset + offset, length);
 
 const closedDebuglink = (
   status: SectionStatus,
@@ -358,7 +352,7 @@ const parseDebugdata = async (
       xz_magic: null,
       reason: sectionRefusalReason("debugdata", located.reason),
     };
-  const magicBytes = await readSourceSlice(
+  const magicBytes = await readByteSourceSlice(
     source,
     location.offset,
     Math.min(location.bytes, XZ_MAGIC.length),
@@ -384,11 +378,16 @@ interface ObservedBuildId {
   readonly limitation: string | null;
 }
 
+const emptyBuildId = (
+  status: "unknown" | "absent",
+  reason: "note_tables_malformed" | "note_tables_unsupported" | null = null,
+): BuildId => ({ status, hex: null, ids: [], sources: [], reason });
+
 const unknownBuildId = (
   reason: "note_tables_malformed" | "note_tables_unsupported",
   limitation: string | null,
 ): ObservedBuildId => ({
-  buildId: { status: "unknown", hex: null, ids: [], sources: [], reason },
+  buildId: emptyBuildId("unknown", reason),
   limitation,
 });
 
@@ -440,13 +439,7 @@ const observeBuildId = (
     };
   if (ids.length === 0)
     return {
-      buildId: {
-        status: "absent",
-        hex: null,
-        ids: [],
-        sources: [],
-        reason: null,
-      },
+      buildId: emptyBuildId("absent"),
       limitation: null,
     };
   if (ids.length > 1)
@@ -597,13 +590,7 @@ const readCandidateIdentity = (
       identity: {
         notElf: false,
         elfMalformed: true,
-        buildId: {
-          status: "unknown",
-          hex: null,
-          ids: [],
-          sources: [],
-          reason: null,
-        },
+        buildId: emptyBuildId("unknown"),
         candidateHex: null,
       },
       budgetExceeded: false,
@@ -616,13 +603,7 @@ const readCandidateIdentity = (
       identity: {
         notElf: true,
         elfMalformed: false,
-        buildId: {
-          status: "absent",
-          hex: null,
-          ids: [],
-          sources: [],
-          reason: null,
-        },
+        buildId: emptyBuildId("absent"),
         candidateHex: null,
       },
       budgetExceeded: false,
@@ -636,13 +617,7 @@ const readCandidateIdentity = (
       identity: {
         notElf: false,
         elfMalformed: false,
-        buildId: {
-          status: "unknown",
-          hex: null,
-          ids: [],
-          sources: [],
-          reason: null,
-        },
+        buildId: emptyBuildId("unknown"),
         candidateHex: null,
       },
       budgetExceeded: false,
@@ -677,13 +652,7 @@ const readCandidateIdentity = (
       if (frameAllowance === undefined && !isRethrownBudget(cause)) throw cause;
     }
   }
-  const buildId: BuildId = observed?.buildId ?? {
-    status: "unknown",
-    hex: null,
-    ids: [],
-    sources: [],
-    reason: null,
-  };
+  const buildId: BuildId = observed?.buildId ?? emptyBuildId("unknown");
   return {
     format: header.value.elfClass === 64 ? "elf64" : "elf32",
     byte_order: header.value.byteOrder,
